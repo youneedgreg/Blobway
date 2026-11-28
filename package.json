@@ -29,7 +29,7 @@
     "@devvit/analytics": "0.15.6",
     "@devvit/web": "0.15.6",
     "@types/express": "^5.0.6",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "devvit": "0.15.6",
     "esbuild": "0.28.2",
     "playwright-core": "1.65.1",
