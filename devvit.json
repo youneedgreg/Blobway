@@ -1,0 +1,89 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "blobway",
+  "post": {
+    "dir": "public",
+    "entrypoints": {
+      "default": {
+        "entry": "splash.html",
+        "height": "tall"
+      },
+      "game": {
+        "entry": "game.html"
+      },
+      "_direct_launch": {
+        "entry": "game.html"
+      },
+      "maker": {
+        "entry": "maker.html"
+      }
+    }
+  },
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.js"
+  },
+  "permissions": {
+    "redis": true,
+    "journeys": true,
+    "reddit": {
+      "enable": true,
+      "asUser": ["SUBMIT_POST", "SUBMIT_COMMENT", "SUBSCRIBE_TO_SUBREDDIT"]
+    }
+  },
+  "scheduler": {
+    "tasks": {
+      "daily-dish": {
+        "endpoint": "/internal/cron/daily-dish",
+        "cron": "1 0 * * *"
+      },
+      "day-recap": {
+        "endpoint": "/internal/cron/day-recap",
+        "cron": "50 23 * * *"
+      }
+    }
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Blobway: post today's dish",
+        "description": "Create today's dish post if the scheduler has not.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-today"
+      },
+      {
+        "label": "Blobway: post a practice dish",
+        "description": "Create an unranked practice dish for testing.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-practice"
+      },
+      {
+        "label": "Blobway: post a map dish (practice)",
+        "description": "Post an unranked real-map dish, Tokyo then Kenya, to try or film a map day before its date.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-map"
+      },
+      {
+        "label": "Blobway: post today's recap",
+        "description": "Edit today's stickied comment with the day's results.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/recap"
+      }
+    ]
+  },
+  "triggers": {
+    "onAppInstall": "/internal/on/app/install",
+    "onPostDelete": "/internal/on/post/delete"
+  },
+  "scripts": {
+    "dev": "npm run watch",
+    "build": "npm run build"
+  },
+  "marketingAssets": {
+    "icon": "assets/icon.png"
+  }
+}

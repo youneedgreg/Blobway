@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Blobway dish maker</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <link rel="modulepreload" href="maker.js">
+  </head>
+  <body>
+    <div class="game maker">
+      <header>
+        <div class="names">
+          <span id="dish-title">Make a dish</span>
+          <span id="dish-sub"
+            >Tap to place, drag to move, tap again to remove.</span
+          >
+        </div>
+        <div class="tools">
+          <button id="mode-oat" type="button" aria-pressed="true">Oats</button>
+          <button id="mode-salt" type="button" aria-pressed="false">
+            Salt
+          </button>
+          <button id="salt-size" type="button" hidden>Size: medium</button>
+        </div>
+      </header>
+      <div class="meter">
+        <div id="info" aria-live="polite"></div>
+        <div id="count" class="quiet"></div>
+      </div>
+      <main id="stage">
+        <canvas
+          id="board"
+          aria-label="Empty petri dish. Tap to place oats and salt."
+          role="img"
+        ></canvas>
+        <div id="toast" class="toast" hidden></div>
+      </main>
+      <footer class="maker-foot">
+        <input
+          id="title"
+          type="text"
+          maxlength="40"
+          placeholder="Name your dish"
+          aria-label="Dish name"
+        >
+        <button id="clear-btn" type="button">Clear</button>
+        <button id="post-btn" class="primary" type="button" disabled>
+          Post dish
+        </button>
+      </footer>
+    </div>
+    <script src="maker.js" type="module"></script>
+  </body>
+</html>

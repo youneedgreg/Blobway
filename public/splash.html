@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blobway</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <link rel="modulepreload" href="splash.js">
+  </head>
+  <body>
+    <main class="splash">
+      <div class="art">
+        <canvas
+          id="preview"
+          aria-label="Today's petri dish with oats to connect"
+          role="img"
+        ></canvas>
+      </div>
+      <div class="text">
+        <h1 id="title">Blobway</h1>
+        <p class="quiet" id="subtitle"></p>
+        <p class="rule">
+          Join every oat to the slime using as little slime as you can.
+        </p>
+        <p class="quiet" id="stats"></p>
+        <p id="me"></p>
+        <button id="grow-btn" class="primary" type="button">Grow</button>
+        <button id="make-btn" class="link" type="button">
+          Make your own dish
+        </button>
+      </div>
+    </main>
+    <script src="splash.js" type="module"></script>
+  </body>
+</html>

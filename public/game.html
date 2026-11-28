@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, maximum-scale=1, minimum-scale=1, user-scalable=no"
+    >
+    <title>Blobway</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <link rel="modulepreload" href="game.js">
+  </head>
+  <body>
+    <div class="game">
+      <header>
+        <div class="names">
+          <span id="dish-title">Blobway</span>
+          <span id="dish-sub"></span>
+        </div>
+        <div class="tools">
+          <button id="help-btn" type="button">Help</button>
+          <button id="mute-btn" type="button" aria-pressed="false">
+            Sound on
+          </button>
+        </div>
+      </header>
+      <div class="meter" aria-live="polite">
+        <div class="bar"><div id="meter-fill"></div></div>
+        <div id="meter-text"></div>
+      </div>
+      <main id="stage">
+        <canvas
+          id="board"
+          aria-label="Petri dish. Drag from the slime to an oat to grow a tendril."
+          role="img"
+        ></canvas>
+        <div id="loading">Warming the dish...</div>
+        <div id="hint" class="hint" hidden></div>
+        <div id="toast" class="toast" hidden></div>
+        <button id="card-show" type="button" hidden>Results</button>
+      </main>
+      <footer>
+        <button id="undo-btn" type="button" disabled>Undo</button>
+        <button id="reset-btn" type="button" disabled>Reset</button>
+        <button id="set-btn" class="primary" type="button" disabled>Set</button>
+      </footer>
+    </div>
+
+    <section id="card" class="card" hidden aria-label="Your result">
+      <div class="close-row">
+        <div>
+          <h2 id="card-medal">Your result</h2>
+          <p id="card-length"></p>
+        </div>
+        <button id="card-hide" type="button">View dish</button>
+      </div>
+      <p id="card-rank" class="quiet"></p>
+      <p id="card-streak"></p>
+      <p id="card-crowd" class="quiet"></p>
+      <figure
+        id="card-hist"
+        class="hist"
+        aria-label="How everyone did"
+      ></figure>
+      <ol id="card-top" class="top"></ol>
+      <p class="quiet">
+        On the dish: everyone's slime in faint gold, the perfect network dashed
+        in green.
+      </p>
+      <div class="actions">
+        <button id="comment-btn" class="primary" type="button">
+          Comment my result
+        </button>
+        <button id="share-btn" type="button">Share</button>
+        <button id="sub-btn" class="wide" type="button">
+          Subscribe for tomorrow's dish
+        </button>
+        <button id="prev-btn" class="wide" type="button" hidden>
+          Play yesterday's dish
+        </button>
+        <button id="make-btn" class="wide" type="button">
+          Make a dish for Community Sunday
+        </button>
+      </div>
+    </section>
+
+    <section id="help" class="card" hidden aria-label="How to play">
+      <div class="close-row">
+        <h2>How to play</h2>
+        <button id="help-close" type="button">Close</button>
+      </div>
+      <p>
+        Drag from the yellow slime to an oat to grow a tendril. Drag from the
+        middle of a tendril to branch.
+      </p>
+      <p>
+        Branch points slide to the shortest spot by themselves. Your job is
+        choosing where to branch.
+      </p>
+      <p>
+        Tap a tendril to cut it. Slime will not cross salt: drop a bud on bare
+        agar and grow on from it.
+      </p>
+      <p>
+        When every oat is fed, tap Set. One set per dish; a perfect network ties
+        the shortest possible length.
+      </p>
+    </section>
+    <script src="game.js" type="module"></script>
+  </body>
+</html>
