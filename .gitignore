@@ -4,3 +4,4 @@
 /e2e-shots/
 /.env
 *.zip
+.DS_Store
