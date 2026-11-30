@@ -57,6 +57,18 @@
       </div>
       <p id="card-rank" class="quiet"></p>
       <p id="card-streak"></p>
+      <div class="card-tabs" role="tablist" aria-label="Result views">
+        <button id="result-tab" type="button" role="tab" aria-selected="true">
+          Result
+        </button>
+        <button id="league-tab" type="button" role="tab" aria-selected="false">
+          League
+        </button>
+      </div>
+      <section id="league-view" hidden aria-label="Weekly league">
+        <p id="league-place" class="quiet"></p>
+        <ol id="league-top" class="top"></ol>
+      </section>
       <p id="card-crowd" class="quiet"></p>
       <figure
         id="card-hist"

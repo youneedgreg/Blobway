@@ -7,6 +7,8 @@ import type {
   BoardRow,
   DishStats,
   ErrorRsp,
+  League,
+  LeagueRow,
   LiveMessage,
   Me,
   OkRsp,
@@ -115,6 +117,8 @@ const K = {
   practice: 'bw:practice',
   avatar: (username: string) => `bw:avatar:${username}`,
   growing: (dishId: string) => `bw:d:${dishId}:growing`,
+  league: (week: string) => `bw:league:${week}`,
+  leagueTime: (week: string) => `bw:league:${week}:time`,
 }
 
 type StoredResult = {
@@ -139,6 +143,82 @@ export async function getSecret(store: Store): Promise<string> {
 
 function addDays(date: string, days: number): string {
   return utcDate(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000)
+}
+
+function weekStart(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`).getUTCDay()
+  return addDays(date, -((day + 6) % 7))
+}
+
+async function updateLeague(
+  deps: Deps,
+  ctx: Ctx,
+  dish: Dish,
+  medal: Medal,
+  solveSeconds: number,
+): Promise<void> {
+  if (!ctx.userId || dish.number <= 0 || dish.date !== utcDate(ctx.now)) {
+    return
+  }
+  const week = weekStart(dish.date)
+  const points = medal === 'perfect' ? 3 : medal === 'close' ? 2 : 1
+  const timeKey = K.leagueTime(week)
+  const oldPoints = Number(
+    (await deps.store.hGet(timeKey, `points:${ctx.userId}`)) ?? 0,
+  )
+  const oldTime = Number(
+    (await deps.store.hGet(timeKey, `time:${ctx.userId}`)) ?? 0,
+  )
+  const totalPoints = oldPoints + points
+  const totalTime = oldTime + solveSeconds
+  await deps.store.hSet(timeKey, {
+    [`points:${ctx.userId}`]: String(totalPoints),
+    [`time:${ctx.userId}`]: String(totalTime),
+    [`name:${ctx.userId}`]: ctx.username ?? 'someone',
+  })
+  await deps.store.zAdd(K.league(week), {
+    member: ctx.userId,
+    score: totalPoints * 1_000_000_000_000 - totalTime,
+  })
+  await deps.store.expire(timeKey, 35 * 86_400)
+  await deps.store.expire(K.league(week), 35 * 86_400)
+}
+
+async function readLeague(deps: Deps, ctx: Ctx, dish: Dish): Promise<League> {
+  const week = weekStart(dish.date)
+  const board = K.league(week)
+  const timeKey = K.leagueTime(week)
+  const topIds = await deps.store.zRange(board, 0, 9, {
+    by: 'rank',
+    reverse: true,
+  })
+  const top: LeagueRow[] = []
+  for (const {member} of topIds) {
+    const points = Number(
+      (await deps.store.hGet(timeKey, `points:${member}`)) ?? 0,
+    )
+    const solveSeconds = Number(
+      (await deps.store.hGet(timeKey, `time:${member}`)) ?? 0,
+    )
+    const name = (await deps.store.hGet(timeKey, `name:${member}`)) ?? 'someone'
+    top.push({name, points, solveSeconds})
+  }
+  const points = ctx.userId
+    ? Number((await deps.store.hGet(timeKey, `points:${ctx.userId}`)) ?? 0)
+    : 0
+  const total = await deps.store.zCard(board)
+  let rank = 0
+  if (ctx.userId && points > 0) {
+    const ascending = await deps.store.zRank(board, ctx.userId)
+    if (ascending !== undefined) rank = total - ascending
+  }
+  return {
+    week,
+    points,
+    rank,
+    total,
+    top,
+  }
 }
 
 /** The dish for the current post: Redis first, then the post's own data. */
@@ -349,6 +429,7 @@ export async function setNet(
   ]) {
     await deps.store.expire(key, DISH_TTL)
   }
+  await updateLeague(deps, ctx, dish, medal, secs)
   await updatePlayer(deps, ctx, dish, medal)
   return resultFor(deps, ctx, dish)
 }
@@ -460,6 +541,7 @@ async function resultFor(
     me,
     share: shareText(dish, {...r, streak: me.streak}),
     mine: r.net,
+    league: await readLeague(deps, ctx, dish),
     commented: r.commented === true,
     canComment: Boolean(ctx.postId),
   }
@@ -670,7 +752,28 @@ export async function dayRecap(
   if (!raw) return {edited: false, text: ''}
   const dish = JSON.parse(raw) as Dish
   const sticky = await deps.store.get(K.sticky(dish.id))
-  const text = recapText(dish, await readStats(deps, dish))
+  let text = recapText(dish, await readStats(deps, dish))
+  if (weekday(date) === 0) {
+    const week = weekStart(date)
+    const leader = (
+      await deps.store.zRange(K.league(week), 0, 0, {
+        by: 'rank',
+        reverse: true,
+      })
+    )[0]
+    if (leader) {
+      const name =
+        (await deps.store.hGet(K.leagueTime(week), `name:${leader.member}`)) ??
+        'someone'
+      const points = Number(
+        (await deps.store.hGet(
+          K.leagueTime(week),
+          `points:${leader.member}`,
+        )) ?? 0,
+      )
+      text += ` Weekly league champion: u/${name} with ${points} points.`
+    }
+  }
   if (!sticky) return {edited: false, text}
   await deps.reddit.editComment(sticky, text)
   return {edited: true, text}

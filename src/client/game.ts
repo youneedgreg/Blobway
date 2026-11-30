@@ -634,6 +634,17 @@ function showResult(r: ResultRsp): void {
       return li
     }),
   )
+  $('league-place').textContent =
+    r.league.rank > 0
+      ? `#${r.league.rank} of ${r.league.total} · ${r.league.points} points`
+      : 'No league points this week yet'
+  $('league-top').replaceChildren(
+    ...r.league.top.map((row, i) => {
+      const li = document.createElement('li')
+      li.textContent = `${i + 1}. u/${row.name} · ${row.points} pts · ${row.solveSeconds}s`
+      return li
+    }),
+  )
   const commentBtn = $<HTMLButtonElement>('comment-btn')
   commentBtn.hidden = !r.canComment || !inReddit
   commentBtn.disabled = r.commented
@@ -696,6 +707,21 @@ $('card-hide').addEventListener('click', () => {
 $('card-show').addEventListener('click', () => {
   $('card').hidden = false
   $('card-show').hidden = true
+})
+
+$('result-tab').addEventListener('click', () => {
+  $('result-tab').setAttribute('aria-selected', 'true')
+  $('league-tab').setAttribute('aria-selected', 'false')
+  $('league-view').hidden = true
+  $('card-hist').hidden = false
+  $('card-top').hidden = false
+})
+$('league-tab').addEventListener('click', () => {
+  $('league-tab').setAttribute('aria-selected', 'true')
+  $('result-tab').setAttribute('aria-selected', 'false')
+  $('league-view').hidden = false
+  $('card-hist').hidden = true
+  $('card-top').hidden = true
 })
 
 // ---------------------------------------------------------------- boot
