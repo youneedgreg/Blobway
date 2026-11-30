@@ -261,6 +261,33 @@ test('growing is counted in five-minute window and set publishes a safe event', 
   )
 })
 
+test('weekly league awards daily points and uses solve time as tie-breaker', async () => {
+  const t = setup()
+  const {postId} = await createDailyPost(t.deps, utcDate(T0))
+  const dish = await dishOf(t.deps, t.ctx('a', postId))
+  const tree = JSON.parse(
+    (await t.store.get(keysForTests.tree(dish.id))) as string,
+  )
+
+  await start(t.deps, t.ctx('a', postId, T0))
+  const first = (await setNet(t.deps, t.ctx('a', postId, T0 + 95_000), {
+    net: perfectNet(dish, tree),
+    moves: 6,
+  })) as ResultRsp
+  assert.equal(first.league.points, 3)
+  assert.equal(first.league.rank, 1)
+  assert.equal(first.league.top[0]?.points, 3)
+
+  await start(t.deps, t.ctx('b', postId, T0))
+  const second = (await setNet(t.deps, t.ctx('b', postId, T0 + 40_000), {
+    net: perfectNet(dish, tree),
+    moves: 6,
+  })) as ResultRsp
+  assert.equal(second.league.points, 3)
+  assert.equal(second.league.rank, 1)
+  assert.equal(second.league.top[0]?.name, 'user_b')
+})
+
 test('perfect set: medal, rank, stats, first perfect, streak and flair', async () => {
   const t = setup()
   const {postId} = await createDailyPost(t.deps, utcDate(T0))

@@ -258,6 +258,16 @@ footer {
   gap: 8px;
   min-height: 36px;
 }
+.card-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+.card-tabs button[aria-selected='true'] {
+  background: var(--slime);
+  border-color: var(--slime-deep);
+}
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;

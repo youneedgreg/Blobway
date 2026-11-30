@@ -92,6 +92,20 @@ export type LiveMessage = {
   rank: number
 }
 
+export type LeagueRow = {
+  name: string
+  points: number
+  solveSeconds: number
+}
+
+export type League = {
+  week: string
+  points: number
+  rank: number
+  total: number
+  top: LeagueRow[]
+}
+
 export type ResultRsp = {
   result: SetResult
   total: number
@@ -105,6 +119,7 @@ export type ResultRsp = {
   share: string
   /** The player's own network as set. */
   mine: CompactNet
+  league: League
   commented: boolean
   canComment: boolean
 }

@@ -288,6 +288,12 @@ try {
     (await page.$$eval('#card-top .avatar', els => els.length)) === 5,
     'top-five leaderboard rows render avatar slots',
   )
+  await page.click('#league-tab')
+  check(
+    await page.isVisible('#league-view'),
+    'League tab opens the weekly leaderboard',
+  )
+  await page.click('#result-tab')
   const bars = await page.$$eval('#card-hist .hcol', els => els.length)
   check(bars === 6, 'histogram has six buckets')
   await page.waitForTimeout(400)
