@@ -74,6 +74,10 @@ try {
   )
   const title = await page.textContent('#title')
   check(/^Blobway/.test(title ?? ''), `splash title "${title}"`)
+  check(
+    await page.isVisible('#me-avatar'),
+    'splash reserves the player avatar slot',
+  )
   const touchCue = await page.textContent('#touch-cue')
   check(/Touch me/.test(touchCue ?? ''), 'splash shows a clear Touch me cue')
   await page.waitForTimeout(2200)
@@ -279,6 +283,10 @@ try {
   check(
     Boolean(medal) && /#\d+ of \d+/.test(rank ?? ''),
     `result card: "${medal}" / "${rank}"`,
+  )
+  check(
+    (await page.$$eval('#card-top .avatar', els => els.length)) === 5,
+    'top-five leaderboard rows render avatar slots',
   )
   const bars = await page.$$eval('#card-hist .hcol', els => els.length)
   check(bars === 6, 'histogram has six buckets')

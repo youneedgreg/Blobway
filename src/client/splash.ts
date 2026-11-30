@@ -181,6 +181,13 @@ function showStats(s: StateRsp): void {
       ? `${s.stats.growers} grown today · ${pct}% perfect`
       : 'Be the first to grow this dish'
   const me = $('me')
+  const meAvatar = $('me-avatar')
+  meAvatar.textContent = s.me.username
+    ? s.me.username.slice(0, 1).toUpperCase()
+    : ''
+  meAvatar.style.backgroundImage = s.me.avatarUrl
+    ? `url("${s.me.avatarUrl}")`
+    : 'none'
   if (s.result) {
     me.textContent = `You: ${MEDAL_LABEL[s.result.result.medal]}, ${formatMM(s.result.result.length)}, #${s.result.result.rank}`
     $('grow-btn').textContent = 'See results'
@@ -188,6 +195,19 @@ function showStats(s: StateRsp): void {
     me.textContent = `Your streak: ${s.me.streak} day${s.me.streak === 1 ? '' : 's'}. Keep it going.`
   } else {
     me.textContent = ''
+  }
+  const firstAvatar = $('first-avatar')
+  const firstPerfect = $('first-perfect')
+  if (s.stats.firstPerfect) {
+    firstPerfect.textContent = `First perfect: u/${s.stats.firstPerfect}`
+    firstAvatar.textContent = s.stats.firstPerfect.slice(0, 1).toUpperCase()
+    firstAvatar.style.backgroundImage = s.stats.firstPerfectAvatarUrl
+      ? `url("${s.stats.firstPerfectAvatarUrl}")`
+      : 'none'
+  } else {
+    firstPerfect.textContent = 'The first perfect is still up for grabs'
+    firstAvatar.textContent = ''
+    firstAvatar.style.backgroundImage = 'none'
   }
 }
 

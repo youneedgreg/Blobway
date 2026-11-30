@@ -7,6 +7,9 @@ import type {Store} from './store.ts'
 export const devvitStore: Store = redis
 
 export const devvitReddit: RedditPort = {
+  async snoovatarUrl(username) {
+    return reddit.getSnoovatarUrl(username)
+  },
   async submitDishPost({title, dish, fallback, byUser}) {
     const post = await reddit.submitCustomPost({
       title,

@@ -85,6 +85,10 @@ const S = {
   tutorial: readTutorial(),
   openedAt: 0,
   firstTendrilMs: undefined as number | undefined,
+  avatarUrl: undefined as string | undefined,
+  avatarName: '',
+  avatarImage: undefined as HTMLImageElement | undefined,
+  avatarReady: false,
 }
 
 function readTutorial(): number {
@@ -172,6 +176,47 @@ function hint(text: string, ms = 2200): void {
 
 // ---------------------------------------------------------------- drawing
 
+function drawAvatarMark(v: View, net: Net): void {
+  if (!S.result || !S.avatarName) return
+  const spore = net.nodes[0]
+  if (!spore) return
+  const p = {
+    x: v.cx + spore.x * v.scale,
+    y: v.cy + spore.y * v.scale,
+  }
+  const radius = Math.max(9, 7 * v.scale)
+  g.save()
+  g.beginPath()
+  g.arc(p.x, p.y, radius, 0, Math.PI * 2)
+  g.closePath()
+  g.clip()
+  if (S.avatarReady && S.avatarImage) {
+    g.drawImage(
+      S.avatarImage,
+      p.x - radius,
+      p.y - radius,
+      radius * 2,
+      radius * 2,
+    )
+  } else {
+    g.fillStyle = '#F2C230'
+    g.fillRect(p.x - radius, p.y - radius, radius * 2, radius * 2)
+    g.fillStyle = '#3B2F1E'
+    g.font = `700 ${Math.max(10, radius)}px system-ui, sans-serif`
+    g.textAlign = 'center'
+    g.textBaseline = 'middle'
+    g.fillText(S.avatarName.slice(0, 1).toUpperCase(), p.x, p.y)
+  }
+  g.restore()
+  g.save()
+  g.strokeStyle = '#FFFFFF'
+  g.lineWidth = 2
+  g.beginPath()
+  g.arc(p.x, p.y, radius, 0, Math.PI * 2)
+  g.stroke()
+  g.restore()
+}
+
 function frame(): void {
   requestAnimationFrame(frame)
   const v = S.view
@@ -198,6 +243,7 @@ function frame(): void {
   S.withered = S.withered.filter(w => t - w.t0 < 0.45)
   drawOats(g, v, dish, connectedOats(net), S.drag?.hoverOat ?? -1, t)
   drawNet(g, v, net, t, {stream: !reduceMotion})
+  drawAvatarMark(v, net)
   if (S.drag && S.drag.moved > 0.8) {
     const bad = S.drag.target ? false : !insideAgar(S.drag.pointer)
     drawTendril(g, v, S.drag.origin, snapPoint(S.drag), t, bad)
@@ -519,6 +565,18 @@ function showResult(r: ResultRsp): void {
   const dish = S.dish as Dish
   S.result = r
   S.others = r.others.map(c => decodeNet(c, dish))
+  S.avatarUrl = r.me.avatarUrl
+  S.avatarName = r.me.username ?? ''
+  S.avatarReady = false
+  S.avatarImage = undefined
+  if (S.avatarUrl) {
+    const image = new Image()
+    image.onload = () => {
+      if (S.avatarUrl === r.me.avatarUrl) S.avatarReady = true
+    }
+    image.src = S.avatarUrl
+    S.avatarImage = image
+  }
   $('hint').hidden = true
   const pct =
     r.stats.growers > 0
@@ -560,7 +618,15 @@ function showResult(r: ResultRsp): void {
   top.replaceChildren(
     ...r.top.slice(0, 5).map((row, i) => {
       const li = document.createElement('li')
-      li.textContent = `${i + 1}. u/${row.name} · ${formatMM(row.length)}`
+      const avatar = document.createElement('span')
+      avatar.className = 'avatar'
+      avatar.setAttribute('aria-hidden', 'true')
+      avatar.textContent = row.name.slice(0, 1).toUpperCase()
+      if (row.avatarUrl)
+        avatar.style.backgroundImage = `url("${row.avatarUrl}")`
+      const copy = document.createElement('span')
+      copy.textContent = `${i + 1}. u/${row.name} · ${formatMM(row.length)}`
+      li.append(avatar, copy)
       return li
     }),
   )
