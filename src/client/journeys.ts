@@ -37,9 +37,12 @@ export const journey = {
       | 'share'
       | 'comment'
       | 'subscribe'
-      | 'help',
+      | 'help'
+      | 'first_tendril',
+    actionDetails?: string,
   ): void {
-    if (inReddit) log('Journey.Interaction', telemetry.interaction({action}))
+    if (inReddit)
+      log('Journey.Interaction', telemetry.interaction({action, actionDetails}))
   },
   end(perfect: boolean, lengthMm: number): void {
     if (inReddit) {

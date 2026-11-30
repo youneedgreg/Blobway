@@ -74,6 +74,15 @@ try {
   )
   const title = await page.textContent('#title')
   check(/^Blobway/.test(title ?? ''), `splash title "${title}"`)
+  const touchCue = await page.textContent('#touch-cue')
+  check(/Touch me/.test(touchCue ?? ''), 'splash shows a clear Touch me cue')
+  await page.waitForTimeout(2200)
+  check(
+    await page.evaluate(() =>
+      Boolean(document.querySelector('#touch-cue')?.textContent),
+    ),
+    'ghost-hand cue is present after the two-second idle interval',
+  )
   const painted = await page.evaluate(() => {
     const c = document.getElementById('preview')
     const g = c.getContext('2d')
@@ -157,6 +166,10 @@ try {
   check(
     s.net.edges.length === 1 && s.net.nodes.some(n => n.oat === first.i),
     'drag from the spore grows a tendril to the oat',
+  )
+  check(
+    s.firstTendrilMs > 0 && s.firstTendrilMs < 10_000,
+    `first tendril happens within 10 seconds (${s.firstTendrilMs} ms)`,
   )
   const branchHint = await page.textContent('#hint')
   check(
