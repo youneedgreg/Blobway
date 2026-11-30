@@ -593,6 +593,9 @@ function showResult(r: ResultRsp): void {
       : `${formatMM(r.result.length)}, ${r.result.over.toFixed(1)}% over the perfect ${formatMM(dish.perfect)}`
   $('card-rank').textContent =
     `#${r.result.rank} of ${r.total} · ${r.result.moves} moves`
+  if (r.result.late) {
+    $('card-rank').textContent = `Late set · ${$('card-rank').textContent}`
+  }
   $('card-streak').textContent =
     r.me.streak > 0
       ? `${r.me.streak}-day streak (best ${r.me.bestStreak})`

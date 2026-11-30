@@ -234,6 +234,38 @@ test('snoovatars are cached for seven days and missing avatars fall back', async
   assert.equal(t.avatarCalls.get('user_missing'), 1)
 })
 
+test('archive lists recent daily posts and drops deleted posts', async () => {
+  const t = setup()
+  const older = await createDailyPost(t.deps, '2026-12-01')
+  const today = await createDailyPost(t.deps, utcDate(T0))
+  const state = (await getState(t.deps, t.ctx('a', today.postId))) as StateRsp
+  assert.equal(state.archive.length, 2)
+  assert.equal(state.archive[0]?.date, '2026-12-02')
+  assert.equal(state.archive[1]?.date, '2026-12-01')
+
+  await onPostDelete(t.deps, older.postId)
+  const cleaned = (await getState(t.deps, t.ctx('a', today.postId))) as StateRsp
+  assert.equal(cleaned.archive.length, 1)
+  assert.equal(cleaned.archive[0]?.date, '2026-12-02')
+})
+
+test('late replay is marked late and earns no streak or league points', async () => {
+  const t = setup()
+  const older = await createDailyPost(t.deps, '2026-12-01')
+  const dish = await dishOf(t.deps, t.ctx('a', older.postId))
+  const tree = JSON.parse(
+    (await t.store.get(keysForTests.tree(dish.id))) as string,
+  )
+  await start(t.deps, t.ctx('a', older.postId, T0))
+  const result = (await setNet(t.deps, t.ctx('a', older.postId, T0 + 40_000), {
+    net: perfectNet(dish, tree),
+    moves: 4,
+  })) as ResultRsp
+  assert.equal(result.result.late, true)
+  assert.equal(result.league.points, 0)
+  assert.equal(result.me.streak, 0)
+})
+
 test('growing is counted in five-minute window and set publishes a safe event', async () => {
   const t = setup()
   const {postId} = await createDailyPost(t.deps, utcDate(T0))
