@@ -10,9 +10,11 @@ import {api} from './api.ts'
 import {expand, postData} from './platform.ts'
 import {
   drawDish,
+  drawHand,
   drawNet,
   drawOats,
   drawSalt,
+  drawTendril,
   makeView,
   toScreen,
   type View,
@@ -25,6 +27,8 @@ const g = canvas.getContext('2d') as CanvasRenderingContext2D
 let dish: Dish | undefined
 let view: View | undefined
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
+let demoActive = !reduceMotion
+const demoStartedAt = performance.now()
 
 function resize(): void {
   const rect = canvas.getBoundingClientRect()
@@ -70,6 +74,70 @@ function drawExploring(
   g2.restore()
 }
 
+function drawGhostDemo(
+  g2: CanvasRenderingContext2D,
+  v: View,
+  d: Dish,
+  now: number,
+): void {
+  if (!demoActive) return
+  const elapsed = (now - demoStartedAt) / 1000
+  if (elapsed < 2) return
+
+  const spore = d.oats[d.spore] as {x: number; y: number}
+  const targets = d.oats
+    .map((oat, index) => ({oat, index}))
+    .filter(target => target.index !== d.spore)
+    .sort(
+      (a, b) =>
+        Math.hypot(a.oat.x - spore.x, a.oat.y - spore.y) -
+        Math.hypot(b.oat.x - spore.x, b.oat.y - spore.y),
+    )
+  const first = targets[0]?.oat
+  const second = targets[1]?.oat
+  if (!first || !second) return
+
+  const demoElapsed = elapsed - 2
+  const phase = (demoElapsed % 4.2) / 4.2
+  const grow = phase < 0.42
+  const firstProgress = grow
+    ? Math.min(1, Math.max(0, (phase - 0.08) / 0.34))
+    : 1
+  const eased = firstProgress * firstProgress * (3 - 2 * firstProgress)
+  const firstPoint = {
+    x: spore.x + (first.x - spore.x) * eased,
+    y: spore.y + (first.y - spore.y) * eased,
+  }
+  drawTendril(g2, v, spore, firstPoint, elapsed, false)
+
+  if (grow) {
+    drawHand(g2, v, spore, first, elapsed)
+  } else {
+    const midpoint = {
+      x: (spore.x + first.x) / 2,
+      y: (spore.y + first.y) / 2,
+    }
+    const branchProgress = Math.min(1, Math.max(0, (phase - 0.42) / 0.32))
+    const branchEase =
+      branchProgress * branchProgress * (3 - 2 * branchProgress)
+    const branch = {
+      x: midpoint.x + (first.x - midpoint.x) * (branchEase - 0.5) * 0.16,
+      y: midpoint.y + (first.y - midpoint.y) * (branchEase - 0.5) * 0.16,
+    }
+    g2.save()
+    g2.lineCap = 'round'
+    g2.strokeStyle = '#F2C230'
+    g2.lineWidth = 1.5 * v.scale
+    g2.beginPath()
+    g2.moveTo(v.cx + spore.x * v.scale, v.cy + spore.y * v.scale)
+    g2.lineTo(v.cx + branch.x * v.scale, v.cy + branch.y * v.scale)
+    g2.stroke()
+    g2.restore()
+    drawTendril(g2, v, branch, second, elapsed, false)
+    drawHand(g2, v, branch, second, elapsed)
+  }
+}
+
 function frame(): void {
   if (!reduceMotion) requestAnimationFrame(frame)
   if (!dish || !view) return
@@ -80,6 +148,7 @@ function frame(): void {
   drawSalt(g, view, dish, undefined, t)
   drawOats(g, view, dish, new Set([dish.spore]), -1, t)
   drawExploring(g, view, dish, t)
+  drawGhostDemo(g, view, dish, performance.now())
   const s = dish.oats[dish.spore] as {x: number; y: number}
   drawNet(g, view, {nodes: [{x: s.x, y: s.y, oat: dish.spore}], edges: []}, t)
 }
@@ -93,7 +162,12 @@ function show(d: Dish): void {
     month: 'long',
     timeZone: 'UTC',
   })
-  $('subtitle').textContent = `${date} · ${d.title}`
+  const attribution = d.by
+    ? `Made by u/${d.by}`
+    : d.labels
+      ? 'Real map'
+      : d.title
+  $('subtitle').textContent = `${date} · ${attribution}`
   resize()
   requestAnimationFrame(frame)
 }
@@ -119,6 +193,11 @@ function showStats(s: StateRsp): void {
 
 $('grow-btn').addEventListener('click', ev => expand(ev, 'game'))
 $('make-btn').addEventListener('click', ev => expand(ev, 'maker'))
+for (const target of [$('preview'), $('grow-btn'), $('make-btn')]) {
+  target.addEventListener('pointerdown', () => {
+    demoActive = false
+  })
+}
 
 const pd = postData()
 if (isDish(pd)) show(pd)

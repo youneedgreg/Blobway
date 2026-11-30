@@ -290,6 +290,38 @@ footer {
   min-height: 0;
   height: 100%;
 }
+.splash .touch-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 1;
+  margin: 0;
+  transform: translateX(-50%);
+  border: 1px solid rgba(169, 132, 63, 0.55);
+  border-radius: 999px;
+  padding: 7px 12px;
+  background: rgba(248, 235, 200, 0.92);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 3px 12px rgba(59, 47, 30, 0.12);
+  pointer-events: none;
+  animation: touch-cue-pulse 1.8s ease-in-out infinite;
+}
+@keyframes touch-cue-pulse {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash .touch-cue {
+    animation: none;
+  }
+}
 #preview {
   position: absolute;
   inset: 0;

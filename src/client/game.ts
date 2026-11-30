@@ -83,6 +83,8 @@ const S = {
   shownLength: 0,
   busy: false,
   tutorial: readTutorial(),
+  openedAt: 0,
+  firstTendrilMs: undefined as number | undefined,
 }
 
 function readTutorial(): number {
@@ -335,6 +337,7 @@ function endDrag(ev: PointerEvent, cancelled: boolean): void {
   }
   if (d.moved < Math.max(1.2, reachMm(9)) || !d.target) return
   const before = connectedOats(net).size
+  const edgesBefore = net.edges.length
   const r = grow(net, dish, d.from, d.target)
   if (!r.ok) {
     if (r.reason === 'salt') {
@@ -379,8 +382,11 @@ function endDrag(ev: PointerEvent, cancelled: boolean): void {
     sfx.grow()
   }
   // Tutorial: first tendril done -> show branching; first branch done -> finished.
-  if (S.tutorial === 0 && r.net.edges.length >= 1) saveTutorial(1)
-  else if (S.tutorial === 1 && d.from.kind === 'edge') {
+  if (S.tutorial === 0 && edgesBefore === 0 && r.net.edges.length >= 1) {
+    S.firstTendrilMs = Math.max(0, Math.round(performance.now() - S.openedAt))
+    journey.interaction('first_tendril', `${S.firstTendrilMs}ms`)
+    saveTutorial(1)
+  } else if (S.tutorial === 1 && d.from.kind === 'edge') {
     saveTutorial(2)
     $('hint').hidden = true
     hint('Branch points slide to the shortest spot by themselves')
@@ -648,6 +654,7 @@ async function boot(): Promise<void> {
 
 function startDish(dish: Dish): void {
   S.dish = dish
+  S.openedAt = performance.now()
   const draft = loadDraft(dish)
   S.net = draft?.net ?? newNet(dish)
   S.moves = draft?.moves ?? 0
@@ -676,6 +683,8 @@ if (!inReddit) {
       view: S.view,
       result: S.result,
       moves: S.moves,
+      tutorial: S.tutorial,
+      firstTendrilMs: S.firstTendrilMs,
     }),
   }
 }
