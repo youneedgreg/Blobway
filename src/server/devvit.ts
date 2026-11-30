@@ -1,5 +1,5 @@
 /** The real Reddit and Redis wiring, used only inside Devvit. */
-import {context, reddit, redis} from '@devvit/web/server'
+import {context, realtime, reddit, redis} from '@devvit/web/server'
 import type {T1, T3} from '@devvit/web/shared'
 import type {Ctx, RedditPort} from './game.ts'
 import type {Store} from './store.ts'
@@ -7,6 +7,9 @@ import type {Store} from './store.ts'
 export const devvitStore: Store = redis
 
 export const devvitReddit: RedditPort = {
+  async publishLive(channel, message) {
+    await realtime.send(channel, message)
+  },
   async snoovatarUrl(username) {
     return reddit.getSnoovatarUrl(username)
   },

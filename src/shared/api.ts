@@ -55,6 +55,8 @@ export type DishStats = {
   /** Players who set this dish. */
   growers: number
   perfects: number
+  /** Players who called start in the last five minutes. */
+  growing: number
   /** Buckets: perfect, <1%, <2%, <5%, <10%, 10%+ over perfect. */
   histogram: number[]
   /** First player to find the perfect network, if anyone has. */
@@ -82,6 +84,12 @@ export type BoardRow = {
   seconds: number
   medal: Medal
   avatarUrl?: string
+}
+
+export type LiveMessage = {
+  kind: 'set'
+  medal: Medal
+  rank: number
 }
 
 export type ResultRsp = {

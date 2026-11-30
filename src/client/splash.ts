@@ -2,12 +2,13 @@
  * Inline view inside the feed. Rules for inline posts: load fast, respond only
  * to taps, never trap scrolling. The canvas here has no input handlers.
  */
-import type {StateRsp} from '../shared/api.ts'
+import {connectRealtime} from '@devvit/web/client'
+import type {LiveMessage, StateRsp} from '../shared/api.ts'
 import {dishHeading, isDish} from '../shared/dish.ts'
 import {formatMM, MEDAL_LABEL} from '../shared/score.ts'
 import type {Dish} from '../shared/types.ts'
 import {api} from './api.ts'
-import {expand, postData} from './platform.ts'
+import {expand, inReddit, postData} from './platform.ts'
 import {
   drawDish,
   drawHand,
@@ -29,6 +30,7 @@ let view: View | undefined
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 let demoActive = !reduceMotion
 const demoStartedAt = performance.now()
+let liveChannel: string | undefined
 
 function resize(): void {
   const rect = canvas.getBoundingClientRect()
@@ -169,6 +171,18 @@ function show(d: Dish): void {
       : d.title
   $('subtitle').textContent = `${date} · ${attribution}`
   resize()
+  if (inReddit && liveChannel !== d.id) {
+    liveChannel = d.id
+    connectRealtime<LiveMessage>({
+      channel: d.id,
+      onMessage(message) {
+        if (message.kind !== 'set') return
+        const existing = $('stats').textContent ?? ''
+        $('stats').textContent =
+          `${existing}${existing ? ' · ' : ''}Just set: ${message.medal}`
+      },
+    })
+  }
   requestAnimationFrame(frame)
 }
 
@@ -178,8 +192,10 @@ function showStats(s: StateRsp): void {
     : 0
   $('stats').textContent =
     s.stats.growers > 0
-      ? `${s.stats.growers} grown today · ${pct}% perfect`
-      : 'Be the first to grow this dish'
+      ? `${s.stats.growers} grown today · ${s.stats.growing} growing now · ${pct}% perfect`
+      : s.stats.growing > 0
+        ? `${s.stats.growing} growing now · Be the first to finish`
+        : 'Be the first to grow this dish'
   const me = $('me')
   const meAvatar = $('me-avatar')
   meAvatar.textContent = s.me.username
@@ -229,3 +245,10 @@ void api.state().then(res => {
   if (!dish) show(res.data.dish)
   showStats(res.data)
 })
+
+window.setInterval(() => {
+  if (document.hidden) return
+  void api.state().then(res => {
+    if (res.ok) showStats(res.data)
+  })
+}, 20_000)

@@ -1,5 +1,6 @@
 /** The expanded game view: grow, cut, contract, set, and the result card. */
-import type {ResultRsp, StateRsp} from '../shared/api.ts'
+import {connectRealtime} from '@devvit/web/client'
+import type {LiveMessage, ResultRsp, StateRsp} from '../shared/api.ts'
 import {dishHeading, isDish} from '../shared/dish.ts'
 import {dist, type Vec} from '../shared/geometry.ts'
 import {
@@ -89,6 +90,8 @@ const S = {
   avatarName: '',
   avatarImage: undefined as HTMLImageElement | undefined,
   avatarReady: false,
+  crowdText: '',
+  lastLiveSetAt: 0,
 }
 
 function readTutorial(): number {
@@ -598,6 +601,7 @@ function showResult(r: ResultRsp): void {
     r.stats.firstPerfect !== null
       ? `${pct}% found the perfect network. First: u/${r.stats.firstPerfect}`
       : `${pct}% found the perfect network so far`
+  S.crowdText = $('card-crowd').textContent
   const bars = $('card-hist')
   bars.replaceChildren()
   const max = Math.max(1, ...r.stats.histogram)
@@ -708,6 +712,32 @@ async function boot(): Promise<void> {
   }
   S.state = res.data
   if (!S.dish) startDish(res.data.dish)
+  if (inReddit) {
+    connectRealtime<LiveMessage>({
+      channel: res.data.dish.id,
+      onMessage(message) {
+        if (message.kind !== 'set') return
+        const now = performance.now()
+        if (now - S.lastLiveSetAt < 10_000) return
+        S.lastLiveSetAt = now
+        $('card-crowd').textContent =
+          `${S.crowdText} · Just set: ${message.medal}${message.rank ? `, #${message.rank}` : ''}`
+      },
+    })
+  }
+  window.setInterval(() => {
+    if (document.hidden) return
+    void api.state().then(poll => {
+      if (!poll.ok) return
+      S.state = poll.data
+      const crowd = $('card-crowd')
+      if (poll.data.result) {
+        crowd.textContent = `${poll.data.stats.growing} growing now · ${S.crowdText}`
+      } else {
+        crowd.textContent = `${poll.data.stats.growing} growing now`
+      }
+    })
+  }, 20_000)
   $('dish-sub').textContent = subtitle(res.data)
   if (res.data.result) {
     S.net = decodeNet(res.data.result.mine, res.data.dish)

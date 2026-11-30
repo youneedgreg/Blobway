@@ -7,6 +7,7 @@ import type {
   BoardRow,
   DishStats,
   ErrorRsp,
+  LiveMessage,
   Me,
   OkRsp,
   ResultRsp,
@@ -48,6 +49,7 @@ export type Ctx = {
 
 /** The Reddit calls the game makes. Devvit supplies the real ones. */
 export type RedditPort = {
+  publishLive(channel: string, message: LiveMessage): Promise<void>
   /** Public snoovatar URL, or undefined when the account has no snoovatar. */
   snoovatarUrl(username: string): Promise<string | undefined>
   /**
@@ -112,6 +114,7 @@ const K = {
   featured: 'bw:featured',
   practice: 'bw:practice',
   avatar: (username: string) => `bw:avatar:${username}`,
+  growing: (dishId: string) => `bw:d:${dishId}:growing`,
 }
 
 type StoredResult = {
@@ -214,12 +217,19 @@ async function readMe(deps: Deps, ctx: Ctx): Promise<Me> {
   }
 }
 
-async function readStats(deps: Deps, dish: Dish): Promise<DishStats> {
+async function readStats(
+  deps: Deps,
+  dish: Dish,
+  now = Date.now(),
+): Promise<DishStats> {
   const s = await deps.store.hGetAll(K.stats(dish.id))
   const firstPerfect = s.firstPerfect ?? null
+  const growingKey = K.growing(dish.id)
+  await deps.store.zRemRangeByScore(growingKey, 0, now - 300_000)
   return {
     growers: Number(s.sets ?? 0),
     perfects: Number(s.perfects ?? 0),
+    growing: await deps.store.zCard(growingKey),
     histogram: [0, 1, 2, 3, 4, 5].map(i => Number(s[`h${i}`] ?? 0)),
     firstPerfect,
     firstPerfectAvatarUrl: firstPerfect
@@ -246,7 +256,7 @@ export async function getState(deps: Deps, ctx: Ctx): Promise<StateRsp | Fail> {
       ? await deps.store.hGet(K.daily, addDays(dish.date, -1))
       : undefined
   const me = await readMe(deps, ctx)
-  const stats = await readStats(deps, dish)
+  const stats = await readStats(deps, dish, ctx.now)
   let result: ResultRsp | null = null
   if (ctx.userId && (await deps.store.hGet(K.res(dish.id), ctx.userId))) {
     const r = await resultFor(deps, ctx, dish)
@@ -262,6 +272,11 @@ export async function start(deps: Deps, ctx: Ctx): Promise<OkRsp | Fail> {
   if (ctx.userId) {
     await deps.store.hSetNX(K.start(dish.id), ctx.userId, String(ctx.now))
     await deps.store.expire(K.start(dish.id), DISH_TTL)
+    await deps.store.zAdd(K.growing(dish.id), {
+      member: ctx.userId,
+      score: ctx.now,
+    })
+    await deps.store.expire(K.growing(dish.id), DISH_TTL)
   }
   return {ok: true}
 }
@@ -316,6 +331,9 @@ export async function setNet(
     member: userId,
     score: boardScore(length, secs),
   })
+  await deps.store.zRem(K.growing(dish.id), [userId])
+  const rank = ((await deps.store.zRank(K.board(dish.id), userId)) ?? 0) + 1
+  await deps.reddit.publishLive(dish.id, {kind: 'set', medal, rank})
   await deps.store.hIncrBy(K.stats(dish.id), 'sets', 1)
   await deps.store.hIncrBy(K.stats(dish.id), `h${bucket(medal, over)}`, 1)
   if (medal === 'perfect') {
@@ -435,7 +453,7 @@ async function resultFor(
   return {
     result,
     total,
-    stats: await readStats(deps, dish),
+    stats: await readStats(deps, dish, ctx.now),
     top,
     others,
     perfect: await perfectTree(deps, dish),

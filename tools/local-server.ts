@@ -38,6 +38,11 @@ const store = new MemoryStore()
 let postCount = 0
 
 const reddit: RedditPort = {
+  async publishLive(channel, message) {
+    console.log(
+      `[fake realtime] ${channel}: ${message.kind} ${message.medal} #${message.rank}`,
+    )
+  },
   async snoovatarUrl(username) {
     const initial = username.slice(0, 1).toUpperCase()
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><rect width="28" height="28" rx="14" fill="#F2C230"/><text x="14" y="18" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#3B2F1E">${initial}</text></svg>`
