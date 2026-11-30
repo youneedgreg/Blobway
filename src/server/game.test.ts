@@ -32,6 +32,11 @@ function fakeReddit() {
   const avatarCalls = new Map<string, number>()
   let n = 0
   const port: RedditPort = {
+    async publishLive(channel, message) {
+      log.push(
+        `live ${channel} ${message.kind} ${message.medal} ${message.rank}`,
+      )
+    },
     async snoovatarUrl(username) {
       avatarCalls.set(username, (avatarCalls.get(username) ?? 0) + 1)
       return username.includes('missing')
@@ -227,6 +232,33 @@ test('snoovatars are cached for seven days and missing avatars fall back', async
   assert.equal(missingFirst.me.avatarUrl, undefined)
   assert.equal(missingSecond.me.avatarUrl, undefined)
   assert.equal(t.avatarCalls.get('user_missing'), 1)
+})
+
+test('growing is counted in five-minute window and set publishes a safe event', async () => {
+  const t = setup()
+  const {postId} = await createDailyPost(t.deps, utcDate(T0))
+  const dish = await dishOf(t.deps, t.ctx('a', postId))
+
+  await start(t.deps, t.ctx('a', postId))
+  let state = (await getState(t.deps, t.ctx('a', postId))) as StateRsp
+  assert.equal(state.stats.growing, 1)
+
+  t.setNow(T0 + 301_000)
+  state = (await getState(t.deps, t.ctx('a', postId))) as StateRsp
+  assert.equal(state.stats.growing, 0)
+
+  t.setNow(T0)
+  await start(t.deps, t.ctx('a', postId))
+  const result = await setNet(t.deps, t.ctx('a', postId), {
+    net: starNet(dish),
+    moves: 4,
+  })
+  assert.ok('result' in result)
+  state = (await getState(t.deps, t.ctx('a', postId))) as StateRsp
+  assert.equal(state.stats.growing, 0)
+  assert.ok(
+    t.log.some(line => /^live .+ set (perfect|close|grown) \d+$/.test(line)),
+  )
 })
 
 test('perfect set: medal, rank, stats, first perfect, streak and flair', async () => {

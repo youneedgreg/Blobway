@@ -20,6 +20,8 @@ export type Store = Pick<
   | 'zRange'
   | 'zRank'
   | 'zCard'
+  | 'zRem'
+  | 'zRemRangeByScore'
 >
 
 type Entry = {
@@ -172,5 +174,27 @@ export class MemoryStore implements Store {
 
   async zCard(key: string): Promise<number> {
     return this.#zset(key, false)?.size ?? 0
+  }
+
+  async zRem(key: string, members: string[]): Promise<number> {
+    const z = this.#zset(key, false)
+    if (!z) return 0
+    let removed = 0
+    for (const member of members) if (z.delete(member)) removed++
+    return removed
+  }
+
+  async zRemRangeByScore(
+    key: string,
+    min: number,
+    max: number,
+  ): Promise<number> {
+    const z = this.#zset(key, false)
+    if (!z) return 0
+    let removed = 0
+    for (const [member, score] of z) {
+      if (score >= min && score <= max && z.delete(member)) removed++
+    }
+    return removed
   }
 }
