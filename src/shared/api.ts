@@ -42,6 +42,7 @@ export type ErrorRsp = {error: string; status: number; needLogin?: boolean}
 export type Me = {
   loggedIn: boolean
   username: string | null
+  avatarUrl?: string
   /** Current streak (0 when the last set was before yesterday). */
   streak: number
   bestStreak: number
@@ -58,6 +59,7 @@ export type DishStats = {
   histogram: number[]
   /** First player to find the perfect network, if anyone has. */
   firstPerfect: string | null
+  firstPerfectAvatarUrl?: string
 }
 
 export type StateRsp = {
@@ -79,6 +81,7 @@ export type BoardRow = {
   length: number
   seconds: number
   medal: Medal
+  avatarUrl?: string
 }
 
 export type ResultRsp = {

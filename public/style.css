@@ -252,6 +252,12 @@ footer {
   list-style: none;
   font-size: 14px;
 }
+.top li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -343,6 +349,30 @@ footer {
   margin-top: 10px;
   width: 100%;
   font-size: 17px;
+}
+
+.avatar {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--slime);
+  background-position: center;
+  background-size: cover;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.splash .me-line,
+.splash .first-perfect {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
 }
 
 /* ---- maker ---- */

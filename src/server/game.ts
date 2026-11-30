@@ -48,6 +48,8 @@ export type Ctx = {
 
 /** The Reddit calls the game makes. Devvit supplies the real ones. */
 export type RedditPort = {
+  /** Public snoovatar URL, or undefined when the account has no snoovatar. */
+  snoovatarUrl(username: string): Promise<string | undefined>
   /**
    * Create a dish post. With `byUser`, the post is made on the player's own
    * account (a Reddit user action: explicit button, reportable text).
@@ -109,6 +111,7 @@ const K = {
   /** Player-made dish post id -> date it was featured on a Sunday. */
   featured: 'bw:featured',
   practice: 'bw:practice',
+  avatar: (username: string) => `bw:avatar:${username}`,
 }
 
 type StoredResult = {
@@ -161,6 +164,26 @@ async function perfectTree(
   return tree
 }
 
+async function snoovatarUrl(
+  deps: Deps,
+  username: string,
+): Promise<string | undefined> {
+  const key = K.avatar(username)
+  const cached = await deps.store.get(key)
+  if (cached === '') return undefined
+  if (cached) return cached
+  let url: string | undefined
+  try {
+    url = await deps.reddit.snoovatarUrl(username)
+  } catch (err) {
+    console.warn(`snoovatar lookup failed for u/${username}`, err)
+  }
+  await deps.store.set(key, url ?? '', {
+    expiration: new Date(Date.now() + 7 * 86_400_000),
+  })
+  return url
+}
+
 async function readMe(deps: Deps, ctx: Ctx): Promise<Me> {
   if (!ctx.userId) {
     return {
@@ -180,6 +203,9 @@ async function readMe(deps: Deps, ctx: Ctx): Promise<Me> {
   return {
     loggedIn: true,
     username: ctx.username ?? null,
+    avatarUrl: ctx.username
+      ? await snoovatarUrl(deps, ctx.username)
+      : undefined,
     streak: alive ? Number(u.streak ?? 0) : 0,
     bestStreak: Number(u.best ?? 0),
     sets: Number(u.sets ?? 0),
@@ -190,11 +216,15 @@ async function readMe(deps: Deps, ctx: Ctx): Promise<Me> {
 
 async function readStats(deps: Deps, dish: Dish): Promise<DishStats> {
   const s = await deps.store.hGetAll(K.stats(dish.id))
+  const firstPerfect = s.firstPerfect ?? null
   return {
     growers: Number(s.sets ?? 0),
     perfects: Number(s.perfects ?? 0),
     histogram: [0, 1, 2, 3, 4, 5].map(i => Number(s[`h${i}`] ?? 0)),
-    firstPerfect: s.firstPerfect ?? null,
+    firstPerfect,
+    firstPerfectAvatarUrl: firstPerfect
+      ? await snoovatarUrl(deps, firstPerfect)
+      : undefined,
   }
 }
 
@@ -382,7 +412,13 @@ async function resultFor(
     const row = await deps.store.hGet(K.res(dish.id), member)
     if (!row) continue
     const t = JSON.parse(row) as StoredResult
-    top.push({name: t.name, length: t.length, seconds: t.secs, medal: t.medal})
+    top.push({
+      name: t.name,
+      length: t.length,
+      seconds: t.secs,
+      medal: t.medal,
+      avatarUrl: await snoovatarUrl(deps, t.name),
+    })
   }
   const sampleRaw = await deps.store.get(K.sample(dish.id))
   const others = sampleRaw ? (JSON.parse(sampleRaw) as CompactNet[]) : []

@@ -29,8 +29,15 @@ const T0 = Date.parse('2026-12-02T09:00:00Z')
 function fakeReddit() {
   const log: string[] = []
   const scores = new Map<string, number>()
+  const avatarCalls = new Map<string, number>()
   let n = 0
   const port: RedditPort = {
+    async snoovatarUrl(username) {
+      avatarCalls.set(username, (avatarCalls.get(username) ?? 0) + 1)
+      return username.includes('missing')
+        ? undefined
+        : `https://example.test/snoovatars/${username}.png`
+    },
     async submitDishPost({title, byUser}) {
       n++
       log.push(`post${byUser ? ' as player' : ''} ${title}`)
@@ -56,7 +63,7 @@ function fakeReddit() {
       log.push('subscribe')
     },
   }
-  return {port, log, scores}
+  return {port, log, scores, avatarCalls}
 }
 
 function setup() {
@@ -77,6 +84,7 @@ function setup() {
     deps,
     log: r.log,
     scores: r.scores,
+    avatarCalls: r.avatarCalls,
     ctx,
     setNow: (t: number) => (now = t),
     getNow: () => now,
@@ -194,6 +202,31 @@ test('logged-out players can load the dish but must log in to set', async () => 
     moves: 3,
   })
   assert.ok('fail' in r && r.fail.status === 401 && r.fail.needLogin === true)
+})
+
+test('snoovatars are cached for seven days and missing avatars fall back', async () => {
+  const t = setup()
+  const {postId} = await createDailyPost(t.deps, utcDate(T0))
+  const first = (await getState(t.deps, t.ctx('alice', postId))) as StateRsp
+  const second = (await getState(t.deps, t.ctx('alice', postId))) as StateRsp
+  assert.equal(
+    first.me.avatarUrl,
+    'https://example.test/snoovatars/user_alice.png',
+  )
+  assert.equal(second.me.avatarUrl, first.me.avatarUrl)
+  assert.equal(t.avatarCalls.get('user_alice'), 1)
+
+  const missingFirst = (await getState(
+    t.deps,
+    t.ctx('missing', postId),
+  )) as StateRsp
+  const missingSecond = (await getState(
+    t.deps,
+    t.ctx('missing', postId),
+  )) as StateRsp
+  assert.equal(missingFirst.me.avatarUrl, undefined)
+  assert.equal(missingSecond.me.avatarUrl, undefined)
+  assert.equal(t.avatarCalls.get('user_missing'), 1)
 })
 
 test('perfect set: medal, rank, stats, first perfect, streak and flair', async () => {
