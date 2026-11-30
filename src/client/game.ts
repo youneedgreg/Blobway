@@ -564,9 +564,59 @@ function loadDraft(dish: Dish): {net: Net; moves: number} | undefined {
 
 // ---------------------------------------------------------------- result card
 
+function drawResultPicture(r: ResultRsp, dish: Dish): void {
+  const canvas = $<HTMLCanvasElement>('result-picture')
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  ctx.fillStyle = '#F8EBC8'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.fillStyle = '#3B2F1E'
+  ctx.font = '700 42px system-ui, sans-serif'
+  ctx.textBaseline = 'top'
+  ctx.fillText(
+    dish.number > 0 ? `Blobway #${dish.number}` : 'Blobway practice',
+    36,
+    32,
+  )
+  ctx.font = '800 64px system-ui, sans-serif'
+  ctx.fillStyle =
+    r.result.medal === 'perfect'
+      ? '#2F7D4F'
+      : r.result.medal === 'close'
+        ? '#C9930F'
+        : '#3B2F1E'
+  ctx.fillText(MEDAL_LABEL[r.result.medal], 36, 104)
+  ctx.fillStyle = '#3B2F1E'
+  ctx.font = '700 28px system-ui, sans-serif'
+  ctx.fillText(
+    `${dish.oats.length} oats · ${formatMM(r.result.length)} · ${r.result.moves} moves`,
+    36,
+    196,
+  )
+  ctx.font = '600 22px system-ui, sans-serif'
+  ctx.fillStyle = '#7A6949'
+  ctx.fillText(
+    r.me.streak > 1 ? `${r.me.streak}-day streak` : 'A new dish every day',
+    36,
+    242,
+  )
+  ctx.fillStyle = '#F2C230'
+  ctx.beginPath()
+  ctx.arc(650, 180, 70, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#3B2F1E'
+  ctx.font = '800 34px system-ui, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('Blobway', 650, 180)
+  ctx.textAlign = 'start'
+  ctx.textBaseline = 'alphabetic'
+}
+
 function showResult(r: ResultRsp): void {
   const dish = S.dish as Dish
   S.result = r
+  drawResultPicture(r, dish)
   S.others = r.others.map(c => decodeNet(c, dish))
   S.avatarUrl = r.me.avatarUrl
   S.avatarName = r.me.username ?? ''
@@ -695,6 +745,26 @@ $('share-btn').addEventListener('click', () => {
     void share(S.result.share)
     journey.interaction('share')
   }
+})
+
+$('picture-btn').addEventListener('click', () => {
+  const canvas = $<HTMLCanvasElement>('result-picture')
+  canvas.toBlob(blob => {
+    if (!blob) {
+      toast('Could not create the picture')
+      return
+    }
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    const dish = S.dish
+    link.download =
+      dish && dish.number > 0
+        ? `blobway-${dish.number}.png`
+        : 'blobway-result.png'
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }, 'image/png')
 })
 
 $('make-btn').addEventListener('click', ev => expand(ev, 'maker'))

@@ -298,6 +298,21 @@ try {
     (await page.$$eval('#card-top .avatar', els => els.length)) === 5,
     'top-five leaderboard rows render avatar slots',
   )
+  check(
+    await page.isVisible('#result-picture'),
+    'result card shows a spoiler-free result picture',
+  )
+  check(
+    await page.evaluate(() => {
+      const canvas = document.getElementById('result-picture')
+      const ctx = canvas?.getContext?.('2d')
+      if (!ctx) return false
+      return (
+        ctx.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3] > 0
+      )
+    }),
+    'result picture canvas contains a rendered PNG',
+  )
   await page.click('#league-tab')
   check(
     await page.isVisible('#league-view'),
