@@ -5,6 +5,7 @@
  */
 import type {
   BoardRow,
+  DishArchiveEntry,
   DishStats,
   ErrorRsp,
   League,
@@ -327,6 +328,34 @@ function bucket(medal: Medal, over: number): number {
   return 5
 }
 
+async function readArchive(deps: Deps, ctx: Ctx): Promise<DishArchiveEntry[]> {
+  const dates = await deps.store.hGetAll(K.daily)
+  const entries: DishArchiveEntry[] = []
+  for (const [date, postId] of Object.entries(dates).sort((a, b) =>
+    b[0].localeCompare(a[0]),
+  )) {
+    const raw = await deps.store.get(K.post(postId))
+    if (!raw) continue
+    const dish = JSON.parse(raw) as Dish
+    if (dish.number <= 0) continue
+    let medal: Medal | null = null
+    if (ctx.userId) {
+      const resultRaw = await deps.store.hGet(K.res(dish.id), ctx.userId)
+      if (resultRaw) medal = (JSON.parse(resultRaw) as StoredResult).medal
+    }
+    entries.push({
+      number: dish.number,
+      date,
+      title: dish.title,
+      postId,
+      medal,
+      late: date !== utcDate(ctx.now),
+    })
+    if (entries.length >= 14) break
+  }
+  return entries
+}
+
 export async function getState(deps: Deps, ctx: Ctx): Promise<StateRsp | Fail> {
   const dish = await dishForPost(deps, ctx)
   if (!dish) return fail(404, 'no dish on this post')
@@ -342,7 +371,15 @@ export async function getState(deps: Deps, ctx: Ctx): Promise<StateRsp | Fail> {
     const r = await resultFor(deps, ctx, dish)
     if (!('fail' in r)) result = r
   }
-  return {dish, today, me, stats, prevPostId: prev ?? null, result}
+  return {
+    dish,
+    today,
+    me,
+    stats,
+    prevPostId: prev ?? null,
+    result,
+    archive: await readArchive(deps, ctx),
+  }
 }
 
 /** Called when the game view opens: the server clock starts the solve timer. */
@@ -457,8 +494,7 @@ async function updatePlayer(
   const key = K.user(userId)
   const u = await deps.store.hGetAll(key)
   const today = utcDate(ctx.now)
-  const eligible =
-    dish.number > 0 && (dish.date === today || dish.date === addDays(today, -1))
+  const eligible = dish.number > 0 && dish.date === today
   let streak = Number(u.streak ?? 0)
   const last = u.lastDay ?? ''
   if (eligible && dish.date > last) {
@@ -525,6 +561,7 @@ async function resultFor(
   const result: SetResult = {
     length: r.length,
     medal: r.medal,
+    late: dish.date !== utcDate(ctx.now),
     over: r.over,
     moves: r.moves,
     solveSeconds: r.secs,

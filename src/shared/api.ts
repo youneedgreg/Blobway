@@ -74,6 +74,17 @@ export type StateRsp = {
   prevPostId: string | null
   /** Present when the player already set this dish. */
   result: ResultRsp | null
+  /** Replayable daily dishes, newest first. */
+  archive: DishArchiveEntry[]
+}
+
+export type DishArchiveEntry = {
+  number: number
+  date: string
+  title: string
+  postId: string
+  medal: Medal | null
+  late: boolean
 }
 
 export type SetReq = {net: CompactNet; moves: number}

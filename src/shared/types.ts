@@ -51,6 +51,8 @@ export type Medal = 'perfect' | 'close' | 'grown'
 export type SetResult = {
   length: number
   medal: Medal
+  /** True when a non-today dish was replayed after its day. */
+  late?: boolean
   /** Percent over the perfect length, 1 dp. */
   over: number
   moves: number

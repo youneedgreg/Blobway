@@ -8,7 +8,7 @@ import {dishHeading, isDish} from '../shared/dish.ts'
 import {formatMM, MEDAL_LABEL} from '../shared/score.ts'
 import type {Dish} from '../shared/types.ts'
 import {api} from './api.ts'
-import {expand, inReddit, postData} from './platform.ts'
+import {expand, inReddit, openPost, postData} from './platform.ts'
 import {
   drawDish,
   drawHand,
@@ -225,10 +225,32 @@ function showStats(s: StateRsp): void {
     firstAvatar.textContent = ''
     firstAvatar.style.backgroundImage = 'none'
   }
+  const list = $('archive-list')
+  list.replaceChildren(
+    ...s.archive.map(entry => {
+      const li = document.createElement('li')
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'archive-entry'
+      const status = entry.medal
+        ? ` · ${MEDAL_LABEL[entry.medal]}${entry.late ? ' · late' : ''}`
+        : ' · not played'
+      button.textContent = `#${entry.number} · ${entry.date} · ${entry.title}${status}`
+      button.addEventListener('click', () => openPost(entry.postId))
+      li.append(button)
+      return li
+    }),
+  )
 }
 
 $('grow-btn').addEventListener('click', ev => expand(ev, 'game'))
 $('make-btn').addEventListener('click', ev => expand(ev, 'maker'))
+$('archive-btn').addEventListener('click', () => {
+  $('archive').hidden = false
+})
+$('archive-close').addEventListener('click', () => {
+  $('archive').hidden = true
+})
 for (const target of [$('preview'), $('grow-btn'), $('make-btn')]) {
   target.addEventListener('pointerdown', () => {
     demoActive = false

@@ -74,6 +74,16 @@ try {
   )
   const title = await page.textContent('#title')
   check(/^Blobway/.test(title ?? ''), `splash title "${title}"`)
+  await page.click('#archive-btn')
+  check(
+    await page.isVisible('#archive'),
+    'splash opens the past-dishes archive',
+  )
+  check(
+    (await page.$$eval('#archive-list button', els => els.length)) >= 1,
+    'archive contains at least one available daily post',
+  )
+  await page.click('#archive-close')
   check(
     await page.isVisible('#me-avatar'),
     'splash reserves the player avatar slot',
