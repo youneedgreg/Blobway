@@ -7,6 +7,29 @@ import type {Store} from './store.ts'
 export const devvitStore: Store = redis
 
 export const devvitReddit: RedditPort = {
+  async ensureWiki(subredditName, content) {
+    let page
+    try {
+      page = await reddit.getWikiPage(subredditName, 'blobway')
+    } catch {
+      try {
+        await reddit.createWikiPage({
+          subredditName,
+          page: 'blobway',
+          content,
+          reason: 'Create Blobway how-to page',
+        })
+      } catch (err) {
+        console.warn(`wiki page setup failed for r/${subredditName}`, err)
+      }
+      return
+    }
+    try {
+      await page.update(content, 'Refresh Blobway how-to page')
+    } catch {
+      console.warn(`wiki page update failed for r/${subredditName}`)
+    }
+  },
   async publishLive(channel, message) {
     await realtime.send(channel, message)
   },
