@@ -38,6 +38,9 @@ const store = new MemoryStore()
 let postCount = 0
 
 const reddit: RedditPort = {
+  async ensureWiki(subredditName, content) {
+    console.log(`[fake reddit] wiki r/${subredditName}/blobway:\n${content}`)
+  },
   async publishLive(channel, message) {
     console.log(
       `[fake realtime] ${channel}: ${message.kind} ${message.medal} #${message.rank}`,

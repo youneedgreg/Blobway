@@ -52,6 +52,7 @@ export type Ctx = {
 
 /** The Reddit calls the game makes. Devvit supplies the real ones. */
 export type RedditPort = {
+  ensureWiki(subredditName: string, content: string): Promise<void>
   publishLive(channel: string, message: LiveMessage): Promise<void>
   /** Public snoovatar URL, or undefined when the account has no snoovatar. */
   snoovatarUrl(username: string): Promise<string | undefined>
@@ -876,6 +877,20 @@ export async function createPracticePost(
   seed: string,
 ): Promise<{postId: string; url: string}> {
   return postPractice(deps, practiceDish(seed, 6))
+}
+
+export async function createStartHerePost(
+  deps: Deps,
+): Promise<{postId: string; url: string}> {
+  const made = practiceDish('start-here', 4)
+  made.dish.title = 'Start here'
+  made.dish.id = 'p-start-here'
+  const post = await postPractice(deps, made)
+  await deps.reddit.stickyComment(
+    post.postId,
+    'Welcome to Blobway. Drag yellow slime to oats, branch from the middle of tendrils, and avoid salt. Tap Set when every oat is fed.',
+  )
+  return post
 }
 
 /**

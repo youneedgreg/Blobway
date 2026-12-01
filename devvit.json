@@ -61,6 +61,13 @@
         "endpoint": "/internal/menu/post-practice"
       },
       {
+        "label": "Blobway: post a start-here dish",
+        "description": "Create an unranked 4-oat onboarding dish.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-start-here"
+      },
+      {
         "label": "Blobway: post a map dish (practice)",
         "description": "Post an unranked real-map dish, Tokyo then Kenya, to try or film a map day before its date.",
         "location": "subreddit",

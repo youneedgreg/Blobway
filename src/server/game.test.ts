@@ -12,6 +12,7 @@ import {
   createCustomPost,
   createDailyPost,
   createMapPracticePost,
+  createStartHerePost,
   type Deps,
   dayRecap,
   getState,
@@ -32,6 +33,9 @@ function fakeReddit() {
   const avatarCalls = new Map<string, number>()
   let n = 0
   const port: RedditPort = {
+    async ensureWiki(subredditName, content) {
+      log.push(`wiki ${subredditName} ${content.split('\n')[0]}`)
+    },
     async publishLive(channel, message) {
       log.push(
         `live ${channel} ${message.kind} ${message.medal} ${message.rank}`,
@@ -646,6 +650,27 @@ test('day recap edits the stickied comment with the day numbers', async () => {
       l.startsWith(`edit t1_s_${postId} Blobway #1 results: 2 grown`),
     ),
   )
+})
+
+test('install wiki content is created through the Reddit adapter', async () => {
+  const t = setup()
+  await t.deps.reddit.ensureWiki(
+    'blobway',
+    '# Blobway\n\nDrag from the yellow slime to an oat.',
+  )
+  assert.ok(t.log.some(l => l === 'wiki blobway # Blobway'))
+})
+
+test('start-here dish is a fixed unranked four-oat practice post', async () => {
+  const t = setup()
+  const r = await createStartHerePost(t.deps)
+  const dish = await dishOf(t.deps, t.ctx('a', r.postId))
+  assert.equal(dish.number, 0)
+  assert.equal(dish.oats.length, 4)
+  assert.equal(dish.title, 'Start here')
+  assert.equal(dish.salt.length, 0)
+  assert.ok(t.log.some(l => l.includes('Blobway · Start here')))
+  assert.ok(t.log.some(l => l.startsWith('sticky ')))
 })
 
 test('map practice posts take turns through the maps and stay unranked', async () => {

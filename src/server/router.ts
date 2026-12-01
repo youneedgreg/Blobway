@@ -13,6 +13,7 @@ import {
   createDailyPost,
   createMapPracticePost,
   createPracticePost,
+  createStartHerePost,
   type Deps,
   dayRecap,
   type Fail,
@@ -78,6 +79,24 @@ async function route(
     case Endpoint.CronDaily:
     case Endpoint.OnAppInstall: {
       const r = await createDailyPost(deps, utcDate(ctx.now))
+      if (path === Endpoint.OnAppInstall && ctx.subredditName) {
+        await deps.reddit.ensureWiki(
+          ctx.subredditName,
+          [
+            '# Blobway',
+            '',
+            'Drag from the yellow slime to an oat to grow a tendril.',
+            'Drag from the middle of a tendril to branch.',
+            'Branch points slide to the shortest spot automatically.',
+            'Tap a tendril to cut it.',
+            'Slime cannot cross salt; grow around it.',
+            'When every oat is fed, tap Set.',
+            '',
+            '**Medals:** Perfect, Within 2%, Every oat fed.',
+            'The weekly league runs Monday-Sunday UTC.',
+          ].join('\n'),
+        )
+      }
       console.log(
         `daily dish ${utcDate(ctx.now)}: ${r.created ? 'created' : 'exists'} ${r.postId}`,
       )
@@ -100,6 +119,14 @@ async function route(
       const r = await createPracticePost(deps, String(ctx.now))
       out = {
         showToast: {text: 'Practice dish posted.', appearance: 'success'},
+        navigateTo: r.url,
+      }
+      break
+    }
+    case Endpoint.MenuPostStartHere: {
+      const r = await createStartHerePost(deps)
+      out = {
+        showToast: {text: 'Start-here dish posted.', appearance: 'success'},
         navigateTo: r.url,
       }
       break
