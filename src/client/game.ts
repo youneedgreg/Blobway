@@ -1,7 +1,7 @@
 /** The expanded game view: grow, cut, contract, set, and the result card. */
 import {connectRealtime} from '@devvit/web/client'
 import type {LiveMessage, ResultRsp, StateRsp} from '../shared/api.ts'
-import {dishHeading, isDish} from '../shared/dish.ts'
+import {dishHeading, isDish, labNote} from '../shared/dish.ts'
 import {dist, type Vec} from '../shared/geometry.ts'
 import {
   connectedOats,
@@ -656,6 +656,21 @@ function showResult(r: ResultRsp): void {
     r.me.streak > 0
       ? `${r.me.streak}-day streak (best ${r.me.bestStreak})`
       : 'Come back tomorrow to start a streak'
+  const lab = labNote(dish.number)
+  const cardLab = $('card-lab')
+  if (dish.number > 0) {
+    cardLab.replaceChildren()
+    cardLab.append(document.createTextNode(`${lab.text} `))
+    const source = document.createElement('a')
+    source.href = lab.url
+    source.target = '_blank'
+    source.rel = 'noopener noreferrer'
+    source.textContent = lab.source
+    cardLab.append(source)
+  } else {
+    cardLab.textContent =
+      'Lab note: practice dishes test the same growing, branching and salt rules.'
+  }
   $('card-crowd').textContent =
     r.stats.firstPerfect !== null
       ? `${pct}% found the perfect network. First: u/${r.stats.firstPerfect}`

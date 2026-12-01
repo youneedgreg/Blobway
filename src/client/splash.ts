@@ -4,7 +4,7 @@
  */
 import {connectRealtime} from '@devvit/web/client'
 import type {LiveMessage, StateRsp} from '../shared/api.ts'
-import {dishHeading, isDish} from '../shared/dish.ts'
+import {dishHeading, isDish, labNote} from '../shared/dish.ts'
 import {formatMM, MEDAL_LABEL} from '../shared/score.ts'
 import type {Dish} from '../shared/types.ts'
 import {api} from './api.ts'
@@ -174,6 +174,21 @@ function show(d: Dish): void {
       ? 'Real map'
       : d.title
   $('subtitle').textContent = `${date} · ${attribution}`
+  const lab = labNote(d.number)
+  const labEl = $('lab-note')
+  if (d.number > 0) {
+    labEl.replaceChildren()
+    labEl.append(document.createTextNode(`${lab.text} `))
+    const source = document.createElement('a')
+    source.href = lab.url
+    source.target = '_blank'
+    source.rel = 'noopener noreferrer'
+    source.textContent = lab.source
+    labEl.append(source)
+  } else {
+    labEl.textContent =
+      'Lab note: practice dishes test the same growing, branching and salt rules.'
+  }
   resize()
   if (inReddit && liveChannel !== d.id) {
     liveChannel = d.id

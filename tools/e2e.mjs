@@ -90,6 +90,10 @@ try {
   )
   const touchCue = await page.textContent('#touch-cue')
   check(/Touch me/.test(touchCue ?? ''), 'splash shows a clear Touch me cue')
+  check(
+    (await page.$$eval('#lab-note a', links => links.length)) === 1,
+    'splash lab note includes a cited source link',
+  )
   await page.waitForTimeout(2200)
   check(
     await page.evaluate(() =>

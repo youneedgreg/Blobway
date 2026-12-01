@@ -4,6 +4,8 @@ import {
   DISH_RADIUS,
   dailyDish,
   dayNumber,
+  LAB_NOTES,
+  labNote,
   OAT_SPACING,
   practiceDish,
   WEEK,
@@ -29,6 +31,16 @@ test('same date and secret give the same dish; another secret gives another', ()
 test('dish numbers count from the epoch', () => {
   assert.equal(dayNumber('2026-11-25'), 1)
   assert.equal(dayNumber('2026-12-09'), 15)
+})
+
+test('daily lab notes rotate through fourteen sourced entries', () => {
+  assert.equal(LAB_NOTES.length, 14)
+  assert.equal(labNote(1).source, 'Nakagaki et al., Nature 407 (2000)')
+  assert.equal(labNote(15).source, labNote(1).source)
+  for (const note of LAB_NOTES) {
+    assert.match(note.url, /^https:\/\/doi\.org\//)
+    assert.ok(note.text.length > 20)
+  }
 })
 
 test('three weeks of dishes follow the weekly plan and stay valid', () => {

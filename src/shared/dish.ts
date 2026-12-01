@@ -25,6 +25,91 @@ export const OAT_SPACING = 9
 /** Dish #1 is this UTC date. Change it to your launch day. */
 export const DISH_EPOCH = '2026-11-25'
 
+export type LabNote = {
+  text: string
+  source: string
+  url: string
+}
+
+/** Fourteen short Physarum facts. URLs point to the cited scientific record. */
+export const LAB_NOTES: readonly LabNote[] = [
+  {
+    text: 'A slime mould explored multiple maze paths and retained the shortest route.',
+    source: 'Nakagaki et al., Nature 407 (2000)',
+    url: 'https://doi.org/10.1038/35035159',
+  },
+  {
+    text: 'A Physarum network formed a route network close to the Tokyo rail system.',
+    source: 'Tero et al., Science 327 (2010)',
+    url: 'https://doi.org/10.1126/science.1177894',
+  },
+  {
+    text: 'Slime can leave a spatial trace, using memory outside the moving front.',
+    source: 'Reid et al., PNAS 109 (2012)',
+    url: 'https://doi.org/10.1073/pnas.1215037109',
+  },
+  {
+    text: 'Adaptive tubes thicken or fade as transport demand changes.',
+    source: 'Tero et al., Journal of Theoretical Biology 244 (2007)',
+    url: 'https://doi.org/10.1016/j.jtbi.2006.07.015',
+  },
+  {
+    text: 'Food signals can make a single organism spread, branch, and reconnect.',
+    source: 'Nakagaki et al., Nature 407 (2000)',
+    url: 'https://doi.org/10.1038/35035159',
+  },
+  {
+    text: 'Physarum can balance repeat travel and new exploration when food is sparse.',
+    source: 'Tero et al., Science 327 (2010)',
+    url: 'https://doi.org/10.1126/science.1177894',
+  },
+  {
+    text: 'A network can recover useful routes after parts of it are cut.',
+    source: 'Tero et al., Journal of Theoretical Biology 244 (2007)',
+    url: 'https://doi.org/10.1016/j.jtbi.2006.07.015',
+  },
+  {
+    text: 'Transport pulses redistribute nutrients through a dynamically branching network.',
+    source: 'Alim et al., PNAS 110 (2013)',
+    url: 'https://doi.org/10.1073/pnas.1305049110',
+  },
+  {
+    text: 'Food choice can change how quickly the organism concentrates along a route.',
+    source: 'Reid et al., PNAS 109 (2012)',
+    url: 'https://doi.org/10.1073/pnas.1215037109',
+  },
+  {
+    text: 'Network traffic can leave stronger tubes and prune weaker ones.',
+    source: 'Tero et al., Science 327 (2010)',
+    url: 'https://doi.org/10.1126/science.1177894',
+  },
+  {
+    text: 'Previous conditions can bias later movement even after the organism relocates.',
+    source: 'Reid et al., PNAS 109 (2012)',
+    url: 'https://doi.org/10.1073/pnas.1215037109',
+  },
+  {
+    text: 'Branching and merging help an organism link several distant food sources.',
+    source: 'Nakagaki et al., Nature 407 (2000)',
+    url: 'https://doi.org/10.1038/35035159',
+  },
+  {
+    text: 'A connected network can keep working when a single link is interrupted.',
+    source: 'Tero et al., Journal of Theoretical Biology 244 (2007)',
+    url: 'https://doi.org/10.1016/j.jtbi.2006.07.015',
+  },
+  {
+    text: 'Physarum builds efficient-looking networks using local tube growth and shrinkage.',
+    source: 'Alim et al., PNAS 110 (2013)',
+    url: 'https://doi.org/10.1073/pnas.1305049110',
+  },
+]
+
+export function labNote(number: number): LabNote {
+  const index = number > 0 ? (number - 1) % LAB_NOTES.length : 0
+  return LAB_NOTES[index] as LabNote
+}
+
 type DayPlan = {
   oats: number
   styles: DishStyle[]
