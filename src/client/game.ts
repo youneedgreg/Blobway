@@ -150,6 +150,12 @@ function hud(): void {
   } else {
     text.textContent = `${fed} of ${total} oats fed · ${formatMM(S.shownLength)}`
   }
+  canvas.setAttribute(
+    'aria-label',
+    S.result
+      ? `Petri dish. Result set. ${fed} of ${total} oats fed.`
+      : `Petri dish. ${fed} of ${total} oats fed. ${total - fed} oats remain.`,
+  )
   const fill = $('meter-fill')
   const ratio = complete ? Math.max(0, 1 - over / 15) : fed / total
   fill.style.width = `${Math.round(ratio * 100)}%`
