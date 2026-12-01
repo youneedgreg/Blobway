@@ -380,6 +380,11 @@ footer {
 .splash .rule {
   font-size: 15px;
 }
+.lab-note {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--quiet);
+}
 .splash #grow-btn {
   margin-top: 10px;
   width: 100%;
