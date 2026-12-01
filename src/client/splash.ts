@@ -157,6 +157,10 @@ function frame(): void {
 
 function show(d: Dish): void {
   dish = d
+  canvas.setAttribute(
+    'aria-label',
+    `${dishHeading(d)}. A petri dish with ${d.oats.length} oats and ${d.salt.length} salt areas.`,
+  )
   $('title').textContent = dishHeading(d)
   const date = new Date(`${d.date}T00:00:00Z`).toLocaleDateString('en-GB', {
     weekday: 'long',

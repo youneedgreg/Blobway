@@ -106,6 +106,78 @@ try {
   check(painted, 'splash canvas draws the dish')
   await page.screenshot({path: 'e2e-shots/1-splash.png'})
 
+  const narrow = await context.newPage()
+  await narrow.setViewportSize({width: 360, height: 640})
+  await narrow.goto(`${base}/splash.html?user=alice`)
+  await narrow.waitForFunction(
+    () => document.getElementById('stats')?.textContent?.length > 0,
+  )
+  const narrowSplash = await narrow.evaluate(() => ({
+    wide:
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+    tall:
+      document.documentElement.scrollHeight >
+      document.documentElement.clientHeight,
+  }))
+  check(
+    !narrowSplash.wide && !narrowSplash.tall,
+    '360x640 splash fits without page scroll',
+  )
+  const smallTargets = await narrow.$$eval('button', buttons =>
+    buttons
+      .filter(button => button.getClientRects().length > 0)
+      .map(button => ({
+        text: button.textContent?.trim(),
+        height: button.getBoundingClientRect().height,
+      }))
+      .filter(button => button.height < 44),
+  )
+  check(
+    smallTargets.length === 0,
+    `visible splash controls are at least 44px tall (${
+      smallTargets
+        .map(button => `${button.text}:${button.height}px`)
+        .join(', ') || 'none'
+    })`,
+  )
+  await narrow.goto(`${base}/game.html?user=alice`)
+  await narrow.waitForFunction(
+    () => globalThis.__bw?.state().view && globalThis.__bw.state().dish,
+  )
+  const narrowGame = await narrow.evaluate(() => ({
+    wide:
+      document.documentElement.scrollWidth >
+      document.documentElement.clientWidth,
+    tall:
+      document.documentElement.scrollHeight >
+      document.documentElement.clientHeight,
+  }))
+  check(
+    !narrowGame.wide && !narrowGame.tall,
+    '360x640 game fits without page scroll',
+  )
+  await narrow.close()
+
+  const reduced = await browser.newContext({
+    viewport: {width: 390, height: 760},
+    reducedMotion: 'reduce',
+  })
+  const reducedPage = await reduced.newPage()
+  await reducedPage.goto(`${base}/splash.html?user=alice`)
+  await reducedPage.waitForFunction(
+    () => document.getElementById('stats')?.textContent?.length > 0,
+  )
+  check(
+    await reducedPage.evaluate(
+      () =>
+        getComputedStyle(document.getElementById('touch-cue')).animationName ===
+        'none',
+    ),
+    'reduced-motion splash disables the Touch me pulse',
+  )
+  await reduced.close()
+
   // 2. Grow opens the game.
   await page.click('#grow-btn')
   await page.waitForURL(/game\.html/)
@@ -118,6 +190,27 @@ try {
   check(
     /Drag from the slime/.test(hintText ?? ''),
     `first-dish hint shows: "${hintText}"`,
+  )
+  check(
+    /oats fed/.test((await page.getAttribute('#board', 'aria-label')) ?? ''),
+    'game canvas exposes its current fed-oat state',
+  )
+  const shortGameControls = await page.$$eval('button', buttons =>
+    buttons
+      .filter(button => button.getClientRects().length > 0)
+      .map(button => ({
+        text: button.textContent?.trim(),
+        height: button.getBoundingClientRect().height,
+      }))
+      .filter(button => button.height < 44),
+  )
+  check(
+    shortGameControls.length === 0,
+    `visible game controls are at least 44px tall (${
+      shortGameControls
+        .map(button => `${button.text}:${button.height}px`)
+        .join(', ') || 'none'
+    })`,
   )
 
   const screenOf = async p =>
